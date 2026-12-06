@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pigment Shift – The Chromatic Jungle</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Background Ambient Canvas / Overlay Wrapper -->
+    <div id="game-shell">
+
+      <!-- TOP HUD (Visible during Gameplay) -->
+      <header id="hud" class="hud hidden" aria-label="Game HUD">
+        <div class="hud-group hud-left">
+          <div class="hud-badge level-badge">
+            <span class="hud-label">STAGE</span>
+            <span id="hud-level" class="hud-value">LVL 1</span>
+          </div>
+          <div class="hud-badge">
+            <span class="hud-label">SCORE</span>
+            <span id="hud-score" class="hud-value">0</span>
+          </div>
+          <div class="hud-badge">
+            <span class="hud-label">TIME</span>
+            <span id="hud-timer" class="hud-value">01:30</span>
+          </div>
+        </div>
+
+        <div class="hud-group hud-center">
+          <div class="danger-meter-wrap" title="Predator Danger Meter">
+            <div class="danger-header">
+              <span class="hud-label">PREDATOR DANGER</span>
+              <span id="hud-danger-pct" class="hud-value danger-pct">0%</span>
+            </div>
+            <div class="danger-track">
+              <div id="hud-danger-fill" class="danger-fill" style="width: 0%"></div>
+            </div>
+          </div>
+          <div id="hud-marbles" class="marble-indicators" title="Marble Destinations"></div>
+          <div id="hud-shifts" class="hud-badge shifts-badge hidden" title="Safe Adjustments Remaining">
+            <span class="hud-label">SAFE SHIFTS</span>
+            <span id="hud-shifts-val" class="hud-value">8</span>
+          </div>
+        </div>
+
+        <div class="hud-group hud-right">
+          <button id="btn-mute-hud" class="icon-btn" title="Toggle Audio (M)" aria-label="Toggle Audio">🔊</button>
+          <button id="btn-restart-hud" class="icon-btn" title="Restart Level (R)" aria-label="Restart Level">↻</button>
+          <button id="btn-pause-hud" class="icon-btn" title="Pause Game (P / Esc)" aria-label="Pause Game">⏸</button>
+        </div>
+      </header>
+
+      <!-- MAIN GAMEPLAY STAGE -->
+      <main id="stage-container">
+        <canvas id="game-canvas" width="1200" height="720"></canvas>
+
+        <!-- Dynamic Status Toast / Rail Warning Banner -->
+        <div id="status-banner" class="status-banner hidden" role="status" aria-live="polite"></div>
+
+        <!-- Level 1 / Onboarding Floating Hint -->
+        <div id="tutorial-toast" class="tutorial-toast hidden"></div>
+
+        <!-- Bottom Interactive Micrometer & Action Bar (Touch & Quick Control Friendly) -->
+        <div id="control-dock" class="control-dock hidden">
+          <div id="dock-dial-selector" class="dock-dial-selector"></div>
+          <div class="dock-actions">
+            <button id="btn-dial-left" class="ctrl-btn" title="Rotate Left (A)">⟲ Rotate -</button>
+            <button id="btn-launch" class="ctrl-btn ctrl-primary" title="Release Marbles / Calibration Pulse (Space)">⚡ Release Marbles</button>
+            <button id="btn-dial-right" class="ctrl-btn" title="Rotate Right (D)">Rotate + ⟳</button>
+          </div>
+        </div>
+      </main>
+
+      <!-- ==================== SCREENS / OVERLAYS ==================== -->
+
+      <!-- 1. MAIN MENU -->
+      <section id="screen-menu" class="overlay-screen active">
+        <div class="menu-card">
+          <div class="title-emblem">
+            <div class="emblem-ring"></div>
+            <div class="emblem-core"></div>
+          </div>
+          <p class="subtitle-tag">CHROMATIC MECHANICAL PUZZLE</p>
+          <h1 class="game-title">PIGMENT SHIFT</h1>
+          <h2 class="game-subtitle">The Chromatic Jungle</h2>
+          <p class="menu-desc">
+            Calibrate pigment-shift micrometers within bioluminescent vines to align narrow bridges for rolling marbles—never let identical energy nodes share a rail, and move before the camouflaged predator eyes awaken.
+          </p>
+          <div class="menu-buttons">
+            <button id="btn-play" class="btn btn-primary">▶ Play Adventure</button>
+            <button id="btn-levels" class="btn btn-secondary">🗺 Level Selection</button>
+            <button id="btn-howto" class="btn btn-secondary">📖 How to Play</button>
+            <button id="btn-settings" class="btn btn-secondary">⚙ Settings</button>
+          </div>
+          <div id="menu-progress-pill" class="progress-pill">Progress: 0 / 4 Stages Cleared</div>
+        </div>
+      </section>
+
+      <!-- 2. LEVEL SELECTION -->
+      <section id="screen-levels" class="overlay-screen">
+        <div class="panel-card panel-wide">
+          <div class="panel-header">
+            <h2>Select Jungle Sector</h2>
+            <button id="btn-levels-back" class="btn btn-ghost">← Back</button>
+          </div>
+          <div id="level-grid" class="level-grid"></div>
+        </div>
+      </section>
+
+      <!-- 3. HOW TO PLAY -->
+      <section id="screen-howto" class="overlay-screen">
+        <div class="panel-card panel-wide">
+          <div class="panel-header">
+            <h2>How to Play</h2>
+            <button id="btn-howto-back" class="btn btn-ghost">← Back</button>
+          </div>
+          <div class="howto-grid">
+            <div class="howto-block">
+              <h3>🎛 1. Pigment-Shift Micrometer</h3>
+              <p>Rotate the brass micrometer dial to tilt and shift connected jungle bridges. Glowing vine conduits show which bridges each dial controls.</p>
+            </div>
+            <div class="howto-block">
+              <h3>⚡ 2. Energy Node Rules</h3>
+              <p>Bridges and rails carry colored energy nodes (<strong>Cyan +</strong>, <strong>Amber ▲</strong>, <strong>Magenta ◆</strong>, <strong>Violet ★</strong>). <strong>Two identically charged nodes must never touch the same rail</strong>—or the rail short-circuits and destabilizes!</p>
+            </div>
+            <div class="howto-block">
+              <h3>👁 3. Camouflage Predator Eyes</h3>
+              <p>Hidden jungle eyes watch your movements. When eyes dilate and glow amber/red, adjusting dials spikes the <strong>Danger Meter</strong> faster. Time your shifts during dormant blinks!</p>
+            </div>
+            <div class="howto-block">
+              <h3>🔮 4. Controls</h3>
+              <ul class="controls-list">
+                <li><strong>Mouse / Touch:</strong> Drag any micrometer dial directly, or use bottom dock buttons</li>
+                <li><strong>A / D:</strong> Rotate active micrometer left / right</li>
+                <li><strong>Arrow Keys / Tab:</strong> Switch active dial (or Left/Right adjust)</li>
+                <li><strong>Space:</strong> Release marbles / Trigger calibration pulse</li>
+                <li><strong>P / Esc:</strong> Pause &nbsp;|&nbsp; <strong>R:</strong> Restart Stage</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. SETTINGS -->
+      <section id="screen-settings" class="overlay-screen">
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2>Settings</h2>
+            <button id="btn-settings-back" class="btn btn-ghost">← Back</button>
+          </div>
+          <div class="settings-list">
+            <label class="setting-row">
+              <span>Master Sound & Ambience</span>
+              <input id="opt-sound" type="checkbox" checked />
+            </label>
+            <label class="setting-row">
+              <span>Dial Sensitivity</span>
+              <input id="opt-sensitivity" type="range" min="0.5" max="2.0" step="0.1" value="1.0" />
+            </label>
+            <label class="setting-row">
+              <span>Show Angle Alignment Guides</span>
+              <input id="opt-guides" type="checkbox" checked />
+            </label>
+            <div class="setting-row setting-danger">
+              <span>Reset Saved Progress</span>
+              <button id="btn-reset-save" class="btn btn-danger-sm">Reset Data</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. PAUSE MENU -->
+      <section id="screen-pause" class="overlay-screen">
+        <div class="panel-card">
+          <h2>Stage Paused</h2>
+          <p class="pause-sub">The chromatic vines rest in stillness.</p>
+          <div class="menu-buttons">
+            <button id="btn-resume" class="btn btn-primary">▶ Resume</button>
+            <button id="btn-pause-restart" class="btn btn-secondary">↻ Restart Level</button>
+            <button id="btn-pause-menu" class="btn btn-ghost">🏠 Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. VICTORY SCREEN -->
+      <section id="screen-victory" class="overlay-screen">
+        <div class="panel-card victory-card">
+          <div id="victory-badge" class="victory-badge">✨ STAGE CALIBRATED</div>
+          <h2 id="victory-title">Level Complete!</h2>
+          <p id="victory-desc" class="victory-desc">All marbles navigated the chromatic network safely.</p>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">SCORE</span>
+              <span id="victory-score" class="stat-val">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">TIME TAKEN</span>
+              <span id="victory-time" class="stat-val">00:00</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">PEAK DANGER</span>
+              <span id="victory-danger" class="stat-val">0%</span>
+            </div>
+          </div>
+          <div id="victory-campaign-summary" class="campaign-summary hidden"></div>
+          <div class="menu-buttons">
+            <button id="btn-next-level" class="btn btn-primary">Next Level →</button>
+            <button id="btn-victory-replay" class="btn btn-secondary">↻ Replay Stage</button>
+            <button id="btn-victory-menu" class="btn btn-ghost">🏠 Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. GAME OVER SCREEN -->
+      <section id="screen-gameover" class="overlay-screen">
+        <div class="panel-card gameover-card">
+          <div class="gameover-eye">👁</div>
+          <h2>Camouflage Ambush!</h2>
+          <p id="gameover-reason" class="gameover-reason">The predator eyes reached full alert.</p>
+          <div class="menu-buttons">
+            <button id="btn-retry" class="btn btn-primary">↻ Retry Stage</button>
+            <button id="btn-gameover-menu" class="btn btn-ghost">🏠 Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
